@@ -1,0 +1,211 @@
+<div class="page">
+  <h1 class="page-title"><mat-icon>event_note</mat-icon>Encounters</h1>
+
+  <mat-card>
+    <mat-card-header>
+      <mat-card-title>All Encounters</mat-card-title>
+      <mat-card-subtitle class="card-hint">
+        Every encounter with its orders, treatment, medications and labs —
+        click a row's detail count to expand, or open a patient to create and
+        edit encounters
+      </mat-card-subtitle>
+    </mat-card-header>
+    <mat-card-content>
+      <div class="table-toolbar">
+        <mat-form-field class="search-box">
+          <mat-icon matPrefix>search</mat-icon>
+          <input matInput [ngModel]="query()"
+                 (ngModelChange)="query.set($event)"
+                 placeholder="Filter by patient, MRN, physician, facility…">
+        </mat-form-field>
+        <mat-form-field class="filter-box">
+          <mat-label>Type</mat-label>
+          <mat-select [ngModel]="typeFilter()"
+                      (ngModelChange)="typeFilter.set($event); pageIndex.set(0)">
+            <mat-option value="">All</mat-option>
+            @for (t of types(); track t) {
+              <mat-option [value]="t">{{ t }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <mat-form-field class="filter-box">
+          <mat-label>Status</mat-label>
+          <mat-select [ngModel]="statusFilter()"
+                      (ngModelChange)="statusFilter.set($event); pageIndex.set(0)">
+            <mat-option value="">All</mat-option>
+            @for (s of statuses(); track s) {
+              <mat-option [value]="s">{{ s }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+        <span class="spacer"></span>
+        @if (auth.canWrite()) {
+          <mat-form-field class="filter-box">
+            <mat-label>New encounter for…</mat-label>
+            <mat-select [ngModel]="selectedPatientId()"
+                        (ngModelChange)="selectedPatientId.set($event)">
+              <mat-option [value]="null">Select patient</mat-option>
+              @for (p of patients(); track p.id) {
+                <mat-option [value]="p.id">
+                  {{ p.last_name }}, {{ p.first_name }} ({{ p.mrn }})
+                </mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        }
+      </div>
+
+      @if (filtered().length) {
+        <table mat-table matSort (matSortChange)="onSort($event)"
+               [dataSource]="paged()" class="grid">
+          <ng-container matColumnDef="date">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Date</th>
+            <td mat-cell *matCellDef="let r">{{ r.encounter_date }}</td>
+          </ng-container>
+          <ng-container matColumnDef="patient">
+            <th mat-header-cell *matHeaderCellDef
+                mat-sort-header="patient_name">Patient</th>
+            <td mat-cell *matCellDef="let r">
+              <a class="link" (click)="openPatient(r)">
+                {{ r.patient_name }}
+              </a>
+              <div class="sub">{{ r.mrn }}</div>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="type">
+            <th mat-header-cell *matHeaderCellDef
+                mat-sort-header="encounter_type">Type</th>
+            <td mat-cell *matCellDef="let r">{{ r.encounter_type }}</td>
+          </ng-container>
+          <ng-container matColumnDef="physician">
+            <th mat-header-cell *matHeaderCellDef
+                mat-sort-header="physician_name">Physician</th>
+            <td mat-cell *matCellDef="let r">{{ r.physician_name }}</td>
+          </ng-container>
+          <ng-container matColumnDef="facility">
+            <th mat-header-cell *matHeaderCellDef
+                mat-sort-header="facility_name">Facility</th>
+            <td mat-cell *matCellDef="let r">{{ r.facility_name }}</td>
+          </ng-container>
+          <ng-container matColumnDef="status">
+            <th mat-header-cell *matHeaderCellDef mat-sort-header>Status</th>
+            <td mat-cell *matCellDef="let r">
+              <span class="status-pill"
+                    [class.inactive]="r.status === 'Scheduled'">
+                {{ r.status }}
+              </span>
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="detail">
+            <th mat-header-cell *matHeaderCellDef>Detail</th>
+            <td mat-cell *matCellDef="let r">
+              <button mat-button color="primary" (click)="toggleExpand(r.id)">
+                {{ childCount(r) }} items · {{ lineTotal(r) | currency }}
+                <mat-icon>{{
+                  expanded() === r.id ? 'expand_less' : 'expand_more'
+                }}</mat-icon>
+              </button>
+              @if (expanded() === r.id) {
+                <div class="line-detail">
+                  @if (r.clinical_notes) {
+                    <div class="sub-detail"><em>{{ r.clinical_notes }}</em></div>
+                  }
+                  @if ((r.products ?? []).length) {
+                    <div class="sub-detail">
+                      <strong>Orders:</strong>
+                      @for (p of r.products; track p.id) {
+                        <div>
+                          {{ p.quantity }} × {{ p.sku }} {{ p.product_name }}
+                          @ {{ p.unit_price_at_time | currency }}
+                          @if (p.lot_number) { · lot {{ p.lot_number }} }
+                          @if (p.billable_code) { · {{ p.billable_code }} }
+                        </div>
+                      }
+                    </div>
+                  }
+                  @if ((r.labs ?? []).length) {
+                    <div class="sub-detail">
+                      <strong>Labs:</strong>
+                      @for (l of r.labs; track l.id) {
+                        <div>
+                          {{ l.test_name }}: {{ l.result_value }} {{ l.units }}
+                          <span class="status-pill"
+                                [class.inactive]="l.flag === 'Normal'">
+                            {{ l.flag || '—' }}
+                          </span>
+                          @if (l.reference_range) {
+                            (ref {{ l.reference_range }})
+                          }
+                        </div>
+                      }
+                    </div>
+                  }
+                  @if ((r.medications ?? []).length) {
+                    <div class="sub-detail">
+                      <strong>Medications:</strong>
+                      @for (m of r.medications; track m.id) {
+                        <div>
+                          {{ m.drug_name }} {{ m.dose }} {{ m.route }}
+                          @if (m.frequency) { · {{ m.frequency }} }
+                          · {{ m.status }}
+                        </div>
+                      }
+                    </div>
+                  }
+                  @if (r.treatment) {
+                    <div class="sub-detail">
+                      <strong>Treatment:</strong>
+                      {{ r.treatment.modality || '—' }}
+                      @if (r.treatment.duration_minutes) {
+                        · {{ r.treatment.duration_minutes }} min
+                      }
+                      @if (r.treatment.blood_flow_ml_min) {
+                        · Qb {{ r.treatment.blood_flow_ml_min }}
+                      }
+                      @if (r.treatment.access_type) {
+                        · {{ r.treatment.access_type }}
+                      }
+                      @if (r.treatment.pre_weight_kg) {
+                        · {{ r.treatment.pre_weight_kg }}→{{
+                          r.treatment.post_weight_kg }} kg
+                      }
+                    </div>
+                  }
+                </div>
+              }
+            </td>
+          </ng-container>
+          <ng-container matColumnDef="actions">
+            <th mat-header-cell *matHeaderCellDef>Actions</th>
+            <td mat-cell *matCellDef="let r">
+              <button mat-icon-button color="primary"
+                      (click)="openPatient(r)" title="Open patient encounters">
+                <mat-icon>open_in_new</mat-icon>
+              </button>
+            </td>
+          </ng-container>
+          <tr mat-header-row *matHeaderRowDef="cols"></tr>
+          <tr mat-row *matRowDef="let row; columns: cols"></tr>
+        </table>
+        <mat-paginator [length]="filtered().length"
+                       [pageIndex]="pageIndex()" [pageSize]="pageSize()"
+                       [pageSizeOptions]="[10, 25, 50]"
+                       (page)="onPage($event)"></mat-paginator>
+      } @else {
+        <div class="empty-state">No encounters found.</div>
+      }
+    </mat-card-content>
+  </mat-card>
+
+  @if (selectedPatientId()) {
+    <div id="patient-encounters-card">
+      <div class="context-banner">
+        <mat-icon>person</mat-icon>
+        Managing encounters for
+        <strong>{{ patientLabel(selectedPatientId()) }}</strong>
+        <button mat-button (click)="selectedPatientId.set(null)">Clear</button>
+      </div>
+      <app-patient-encounters [patientId]="selectedPatientId()!" />
+    </div>
+  }
+</div>

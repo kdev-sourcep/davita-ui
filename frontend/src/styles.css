@@ -413,3 +413,57 @@ tr.mat-mdc-row.selected:nth-child(even) {
 }
 
 .line-detail .sub-detail .status-pill { margin-left: 4px; }
+
+/* ---- encounters page ---- */
+.filter-box { min-width: 170px; }
+
+.context-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 -8px;
+  padding: 10px 16px;
+  background: #e0f2f1;
+  border-radius: 8px;
+  color: #004d40;
+}
+
+a.link {
+  color: #1565c0;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+a.link:hover { text-decoration: underline; }
+
+td .sub {
+  font-size: 11px;
+  color: var(--dv-muted);
+}
+
+/* ---- encounters page ---- */
+.filter-box { min-width: 170px; }
+
+.context-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 20px 0 -8px;
+  padding: 10px 16px;
+  background: #e0f2f1;
+  border-radius: 8px;
+  color: #004d40;
+}
+
+a.link {
+  color: #1565c0;
+  cursor: pointer;
+  text-decoration: none;
+}
+
+a.link:hover { text-decoration: underline; }
+
+td .sub {
+  font-size: 11px;
+  color: var(--dv-muted);
+}
