@@ -714,6 +714,17 @@ def summary():
         "coverages": c.execute(
             "SELECT COUNT(*) FROM patient_insurance").fetchone()[0],
         "insurers": c.execute("SELECT COUNT(*) FROM insurers").fetchone()[0],
+        "encounters": c.execute(
+            "SELECT COUNT(*) FROM encounters").fetchone()[0],
+        "products": c.execute(
+            "SELECT COUNT(*) FROM products WHERE is_active = 1"
+            ).fetchone()[0],
+        "charges_total": c.execute(
+            "SELECT COALESCE(SUM(quantity * unit_price_at_time), 0) "
+            "FROM encounter_products").fetchone()[0],
+        "flagged_labs": c.execute(
+            "SELECT COUNT(*) FROM encounter_labs WHERE flag IS NOT NULL "
+            "AND flag != 'Normal'").fetchone()[0],
         "recent_patients": [
             dict(r) for r in c.execute(
                 "SELECT id, first_name, last_name, created_at "
@@ -779,6 +790,18 @@ def relationships():
         pk, fk = f"p{t['patient_id']}", f"f{t['facility_id']}"
         fac_node(t["facility_id"])
         link(pk, fk, "treated at")
+
+    # clinical encounters: patient saw physician / had encounter at facility
+    for e in c.execute(
+            "SELECT DISTINCT patient_id, physician_id, facility_id "
+            "FROM encounters").fetchall():
+        pk = f"p{e['patient_id']}"
+        phys_node(e["physician_id"])
+        fac_node(e["facility_id"])
+        link(pk, f"ph{e['physician_id']}", "encounter with")
+        link(pk, f"f{e['facility_id']}", "encounter at")
+        link(f"ph{e['physician_id']}", f"f{e['facility_id']}",
+             "sees patients at")
 
     # physician ↔ facility, derived: this physician has patients there
     for r in c.execute(

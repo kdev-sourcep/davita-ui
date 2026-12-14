@@ -52,6 +52,9 @@ states shaded by facility count, hover for names, click to filter |
 (add/edit/delete insurance companies) |
 | `/products` | Product catalog — SKU, category, unit cost, HCPCS code;
 activate/deactivate without losing encounter history |
+| `/encounters` | All encounters — filter by type/status, expand rows for
+orders, labs (auto-flagged), medications, run-sheet; patient picker opens
+the full encounter editor |
 | `/network` | Relationship graph — patients ↔ physicians ↔ facilities |
 | `/users` | Account management (admin only) |
 
@@ -81,7 +84,8 @@ Angular 22 wants an LTS release (22/24/26).
 GET    /api/options                          menu datasets (race, ethnicity,
                                              languages, payers, plan types,
                                              facility types, relationships)
-GET    /api/summary                          dashboard counts + recent patients
+GET    /api/summary                          dashboard counts, charges total,
+                                             flagged labs + recent patients
 GET    /api/insurance                        all coverage records, joined to
                                              policies, insurers, patients
 GET    /api/<entity>                         list  (?q= searches patients)

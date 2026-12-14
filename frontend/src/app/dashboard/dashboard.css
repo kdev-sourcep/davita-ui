@@ -142,3 +142,7 @@
   display: block;
   margin: 0 auto 8px;
 }
+
+.stat-icon.encounters { background: linear-gradient(135deg, #ef6c00, #ffa726); }
+.stat-icon.charges { background: linear-gradient(135deg, #00695c, #26a69a); }
+.stat-sub { font-size: 11px; color: #ef6c00; font-weight: 500; }

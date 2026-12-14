@@ -456,7 +456,31 @@ def test_summary(client):
     assert data["facilities"] == 1
     assert data["coverages"] == 0
     assert data["insurers"] > 0
+    assert data["encounters"] == 0
+    assert data["products"] > 0          # seeded catalog
+    assert data["charges_total"] == 0
+    assert data["flagged_labs"] == 0
     assert data["recent_patients"][0]["last_name"] == "Doe"
+
+
+def test_summary_charges_and_graph(client):
+    make_patient(client)
+    make_physician(client)
+    make_facility(client)
+    pid = make_product(client).get_json()["id"]
+    make_encounter(client, products=[
+        {"product_id": pid, "quantity": 2, "unit_price_at_time": 10.0}],
+        labs=[{"test_code": "K", "result_value": "6.9"}])
+    data = client.get("/api/summary").get_json()
+    assert data["encounters"] == 1
+    assert data["charges_total"] == 20.0
+    assert data["flagged_labs"] == 1    # K 6.9 auto-flagged High
+
+    g = client.get("/api/relationships").get_json()
+    types = {l["type"] for l in g["links"]}
+    assert "encounter with" in types    # patient → physician
+    assert "encounter at" in types      # patient → facility
+    assert "sees patients at" in types  # physician → facility
 
 
 # ------------------- duplicates / audit / treatments -------------------

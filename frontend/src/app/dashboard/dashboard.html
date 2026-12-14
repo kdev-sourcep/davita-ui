@@ -49,6 +49,31 @@
       </div>
       <mat-icon class="stat-arrow">arrow_forward</mat-icon>
     </mat-card>
+
+    <mat-card class="stat" routerLink="/encounters">
+      <div class="stat-icon encounters"><mat-icon>event_note</mat-icon></div>
+      <div class="stat-body">
+        <div class="stat-num">{{ summary()?.encounters ?? '—' }}</div>
+        <div class="stat-label">Encounters
+          @if (summary()?.flagged_labs) {
+            <span class="stat-sub">· {{ summary()!.flagged_labs }} flagged lab(s)</span>
+          }
+        </div>
+      </div>
+      <mat-icon class="stat-arrow">arrow_forward</mat-icon>
+    </mat-card>
+
+    <mat-card class="stat" routerLink="/encounters">
+      <div class="stat-icon charges"><mat-icon>payments</mat-icon></div>
+      <div class="stat-body">
+        <div class="stat-num">
+          {{ summary()?.charges_total != null
+               ? (summary()!.charges_total | currency) : '—' }}
+        </div>
+        <div class="stat-label">Charges Captured</div>
+      </div>
+      <mat-icon class="stat-arrow">arrow_forward</mat-icon>
+    </mat-card>
   </div>
 
   <mat-card class="recent">
